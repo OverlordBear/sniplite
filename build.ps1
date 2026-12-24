@@ -8,7 +8,7 @@ New-Item -ItemType Directory -Force -Path $bin | Out-Null
 Copy-Item 使用说明.txt $bin
 Copy-Item tools\build\x64\ScreenRecorderLib.dll $bin
 Copy-Item tools\LICENSE "$bin\ScreenRecorderLib-LICENSE.txt"
-$refs=@('System.Drawing.dll','System.Windows.Forms.dll','System.Web.Extensions.dll','System.Xaml.dll',"$fw\WPF\PresentationFramework.dll","$fw\WPF\PresentationCore.dll","$fw\WPF\WindowsBase.dll","$fw\WPF\WindowsFormsIntegration.dll")
+$refs=@('System.Drawing.dll','System.Security.dll','System.Windows.Forms.dll','System.Web.Extensions.dll','System.Xaml.dll',"$fw\WPF\PresentationFramework.dll","$fw\WPF\PresentationCore.dll","$fw\WPF\WindowsBase.dll","$fw\WPF\WindowsFormsIntegration.dll")
 foreach($lib in 'System.Runtime.WindowsRuntime','System.Runtime','System.Runtime.InteropServices.WindowsRuntime'){
  $refs+=(Get-ChildItem "$env:windir\Microsoft.NET\assembly\GAC_MSIL\$lib" -Recurse -Filter "$lib.dll" | Select-Object -First 1).FullName
 }
@@ -20,7 +20,7 @@ $args2=$refs|ForEach-Object {"/r:$_"}
 $common=@('/nologo','/utf8output','/target:winexe','/platform:x64','/optimize+','/win32manifest:src\app.manifest','/win32icon:src\SnipLite.ico')
 & "$fw\csc.exe" @common "/r:$fw\WPF\WindowsBase.dll" /out:dist\SnipLite\SnipLite.Keys.exe src\Shared\Bridge.cs src\Shell\KeyHost.cs src\Shell\SnipShortcut.cs
 if($LASTEXITCODE -ne 0){throw 'Shortcut host compilation failed'}
-$code=@('src\App.cs','src\Interface\*.cs','src\Capture\*.cs','src\Recording\*.cs','src\Shared\*.cs','src\Shell\Alerts.cs')
+$code=@('src\App.cs','src\Interface\*.cs','src\Capture\*.cs','src\Recording\*.cs','src\Shared\*.cs','src\Shell\Alerts.cs','src\Shell\CaptureLink.cs')
 if($TestBuild){$code+=@('/define:DIAGNOSTICS','tests\Check.cs')}
 & "$fw\csc.exe" @common /out:dist\SnipLite\SnipLite.exe @args2 @code
 

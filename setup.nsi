@@ -5,18 +5,19 @@
 !include "WordFunc.nsh"
 Var OldVersion
 Var RestartKeys
+!define LINKKEY "Software\Classes\sniplite-6f04454b"
 !define PRODUCT "轻截 SnipLite"
 !define KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\SnipLite.6F04454B"
 Name "${PRODUCT}"
-OutFile "dist\SnipLite-Setup-1.2.0-x64.exe"
+OutFile "dist\SnipLite-Setup-1.2.1-x64.exe"
 InstallDir "$LOCALAPPDATA\Programs\SnipLite"
 RequestExecutionLevel user
 SetCompressor /SOLID lzma
-BrandingText "SnipLite  1.2.0   /   Windows x64"
-VIProductVersion "1.2.0.0"
+BrandingText "SnipLite  1.2.1   /   Windows x64"
+VIProductVersion "1.2.1.0"
 VIAddVersionKey "ProductName" "SnipLite"
 VIAddVersionKey "FileDescription" "轻截 SnipLite 安装程序"
-VIAddVersionKey "FileVersion" "1.2.0"
+VIAddVersionKey "FileVersion" "1.2.1"
 VIAddVersionKey "LegalCopyright" "SnipLite"
 !define MUI_ABORTWARNING
 !insertmacro MUI_PAGE_COMPONENTS
@@ -43,14 +44,14 @@ Function .onInit
   ReadRegStr $1 HKCU "${KEY}" "InstallLocation"
   ${If} $OldVersion != ""
     ${If} ${FileExists} "$1\SnipLite.exe"
-      ${VersionCompare} "$OldVersion" "1.2.0" $2
+      ${VersionCompare} "$OldVersion" "1.2.1" $2
       ${If} $2 == 1
         MessageBox MB_ICONSTOP "当前版本 $OldVersion 更新，请使用对应版本的安装程序。" /SD IDOK
         Abort
       ${EndIf}
       StrCpy $INSTDIR "$1"
       IfSilent +3
-      MessageBox MB_OKCANCEL "检测到轻截 $OldVersion，将在原目录更新到 1.2.0。设置、截图和录屏会保留。" IDOK +2
+      MessageBox MB_OKCANCEL "检测到轻截 $OldVersion，将在原目录更新到 1.2.1。设置、截图和录屏会保留。" IDOK +2
       Abort
     ${EndIf}
   ${EndIf}
@@ -89,10 +90,14 @@ Section "轻截主程序（当前用户）" Main
   CreateShortcut "$SMPROGRAMS\轻截 SnipLite\开始录屏.lnk" "$INSTDIR\SnipLite.exe" "--record"
   CreateShortcut "$SMPROGRAMS\轻截 SnipLite\轻截设置.lnk" "$INSTDIR\SnipLite.exe" "--settings"
   WriteRegStr HKCU "Software\Classes\AppUserModelId\SnipLite.Desktop.Capture" "DisplayName" "轻截 SnipLite"
+  WriteRegStr HKCU "${LINKKEY}" "" "URL:SnipLite Capture"
+  WriteRegStr HKCU "${LINKKEY}" "URL Protocol" ""
+  WriteRegStr HKCU "${LINKKEY}\DefaultIcon" "" '"$INSTDIR\SnipLite.exe",0'
+  WriteRegStr HKCU "${LINKKEY}\shell\open\command" "" '"$INSTDIR\SnipLite.exe" --reveal "%1"'
   ExecWait '"$INSTDIR\SnipLite.exe" --register-notifications' $0
   DetailPrint "Windows 通知注册状态 $0"
   WriteRegStr HKCU "${KEY}" "DisplayName" "${PRODUCT}"
-  WriteRegStr HKCU "${KEY}" "DisplayVersion" "1.2.0"
+  WriteRegStr HKCU "${KEY}" "DisplayVersion" "1.2.1"
   WriteRegStr HKCU "${KEY}" "DisplayIcon" "$INSTDIR\SnipLite.exe"
   WriteRegStr HKCU "${KEY}" "InstallLocation" "$INSTDIR"
   WriteRegStr HKCU "${KEY}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
@@ -111,6 +116,10 @@ Section "Uninstall"
   ExecWait '"$INSTDIR\SnipLite.Keys.exe" --stop'
   Sleep 250
   ExecWait '"$INSTDIR\SnipLite.exe" --remove-notifications'
+  ReadRegStr $0 HKCU "${LINKKEY}\shell\open\command" ""
+  ${If} $0 == '"$INSTDIR\SnipLite.exe" --reveal "%1"'
+    DeleteRegKey HKCU "${LINKKEY}"
+  ${EndIf}
   DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "SnipLite.Keys"
   DeleteRegKey HKCU "Software\Classes\AppUserModelId\SnipLite.Desktop.Capture"
   Delete "$SMPROGRAMS\轻截 SnipLite\区域截图.lnk"

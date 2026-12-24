@@ -4,7 +4,7 @@ using System.Runtime.InteropServices;
 using System.Threading;
 using System.Diagnostics;
 using System.Reflection;
-[assembly:AssemblyVersion("1.2.0.0")]
+[assembly:AssemblyVersion("1.2.1.0")]
 [assembly:AssemblyTitle("轻截 · 快捷键")]
 namespace SnipLite {
  sealed class KeyHost: NativeWindow, IDisposable {

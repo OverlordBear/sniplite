@@ -8,6 +8,23 @@ using System.Threading.Tasks;
 using System.Windows.Threading;
 namespace SnipLite {
  static partial class App {
+    static void CheckNotificationLinks(string dir){
+        var png=Path.Combine(dir,"中文 & 空格 #1.png");
+        var mp4=Path.Combine(dir,"另存目录","录屏 100%.mp4");
+        var first=Alerts.Content(png);
+        var second=Alerts.Content(mp4);
+        foreach(var xml in new[]{first,second}){
+            var toast=xml.DocumentElement;
+            var action=(Windows.Data.Xml.Dom.XmlElement)xml.GetElementsByTagName("action")[0];
+            string uri=toast.GetAttribute("launch");
+            if(toast.GetAttribute("activationType")!="protocol"||action.GetAttribute("activationType")!="protocol"||
+                uri!=action.GetAttribute("arguments")||CaptureLink.Resolve(uri)!=(xml==first?png:mp4))
+                throw new Exception("Notification did not resolve to original file");
+            if(CaptureLink.Resolve(uri.Substring(0,uri.Length-8))!=null||CaptureLink.Resolve("file:///"+png)!=null||
+                CaptureLink.Resolve("sniplite-6f04454b:reveal/../../anything")!=null)
+                throw new Exception("Bad notification URI accepted");
+        }
+    }
     static void Snapshot(Window window,string path){
         window.UpdateLayout();
         var image=new RenderTargetBitmap((int)(window.ActualWidth*1.5),(int)(window.ActualHeight*1.5),144,144,PixelFormats.Pbgra32);
@@ -27,6 +44,8 @@ namespace SnipLite {
                 UI.Theme(2);video=true;DrawHome();await Task.Delay(120);
                 Snapshot(home,Path.Combine(dir,"dark.png"));
                 File.WriteAllText(log,"UI OK\n");
+                CheckNotificationLinks(dir);
+                File.AppendAllText(log,"NOTIFICATION LINKS OK\n");
                 using(var bmp=new D.Bitmap(900,350)){
                     using(var g=D.Graphics.FromImage(bmp))
                     using(var font=new D.Font("Microsoft YaHei UI",56,D.FontStyle.Regular,D.GraphicsUnit.Pixel)){

@@ -32,23 +32,38 @@ namespace SnipLite {
                 var properties=(IPropertyStore)link;
                 var key=new Key{id=new Guid("9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3"),pid=5};
                 var val=new Value{type=31,data=Marshal.StringToCoTaskMemUni(Id)};
-                try{properties.SetValue(ref key,ref val);properties.Commit();file.Save(path,true);}
+                try{properties.SetValue(ref key,ref val);}
+                finally{Marshal.FreeCoTaskMem(val.data);}
+                // Stub ToastActivatorCLSID keeps protocol-only toasts in Action Center.
+                key.pid=26;
+                val=new Value{type=72,data=Marshal.AllocCoTaskMem(16)};
+                try{
+                    Marshal.Copy(new Guid("6F04454B-C147-420D-AC2B-45FEAFDB3C59").ToByteArray(),0,val.data,16);
+                    properties.SetValue(ref key,ref val);properties.Commit();file.Save(path,true);
+                }
                 finally{Marshal.FreeCoTaskMem(val.data);}
                 return true;
             }catch{return false;}
             finally{if(link!=null)Marshal.FinalReleaseComObject(link);}
         }
+        internal static XmlDocument Content(string file){
+            string uri=CaptureLink.Create(file);
+            var xml=new XmlDocument();
+            xml.LoadXml("<toast activationType='protocol' launch='"+uri+"'>"+
+                "<visual><binding template='ToastGeneric'><text/><text/><text placement='attribution'/></binding></visual>"+
+                "<actions><action activationType='protocol' arguments='"+uri+"' content='打开文件位置'/></actions></toast>");
+            var lines=xml.GetElementsByTagName("text");
+            lines[0].InnerText=Path.GetExtension(file).ToLowerInvariant()==".mp4"?"录屏已保存":"截图已保存";
+            lines[1].InnerText=Path.GetFileName(file);
+            lines[2].InnerText=Path.GetDirectoryName(file);
+            return xml;
+        }
         internal static bool Show(string file){
             try{
+                if(!CaptureLink.Registered())return false;
                 var notifier=ToastNotificationManager.CreateToastNotifier(Id);
                 try{if(notifier.Setting!=NotificationSetting.Enabled)return false;}catch(Exception ex){if(ex.HResult!=unchecked((int)0x80070490))throw;}
-                var xml=new XmlDocument();
-                xml.LoadXml("<toast><visual><binding template='ToastGeneric'><text/><text/><text placement='attribution'/></binding></visual></toast>");
-                var lines=xml.GetElementsByTagName("text");
-                lines[0].InnerText=Path.GetExtension(file).ToLowerInvariant()==".mp4"?"录屏已保存":"截图已保存";
-                lines[1].InnerText=Path.GetFileName(file);
-                lines[2].InnerText=Path.GetDirectoryName(file);
-                notifier.Show(new ToastNotification(xml));
+                notifier.Show(new ToastNotification(Content(file)));
                 return true;
             }catch{return false;}
         }

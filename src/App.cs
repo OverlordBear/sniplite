@@ -13,7 +13,7 @@ using System.Reflection;
 using Microsoft.Win32;
 
 [assembly:AssemblyTitle("轻截 SnipLite")]
-[assembly:AssemblyVersion("1.2.0.0")]
+[assembly:AssemblyVersion("1.2.1.0")]
 namespace SnipLite {
  static partial class App {
     internal static Pref cfg;
@@ -44,6 +44,10 @@ namespace SnipLite {
     }
     [STAThread]static void Main(string[] args){
         string cmd=args.Length==0?"":args[0];
+        if(cmd=="--reveal"){
+            Environment.ExitCode=args.Length==2&&CaptureLink.Reveal(CaptureLink.Resolve(args[1]))?0:1;
+            return;
+        }
         if(cmd=="--register-notifications"){Environment.ExitCode=Alerts.Register()?0:1;return;}
         if(cmd=="--remove-notifications"){Alerts.Clear();return;}
         if(cmd=="--end-session"){Bridge.Stop();PostMessage(new IntPtr(65535),wake,new IntPtr(4),IntPtr.Zero);return;}
@@ -118,7 +122,7 @@ namespace SnipLite {
         try{var path=video?cfg.Folder:cfg.PhotoFolder;Directory.CreateDirectory(path);Process.Start("explorer.exe","\""+path+"\"");}
         catch(Exception ex){Warn(ex.Message);}
     }
-    static void Reveal(string file){Process.Start("explorer.exe","/select,\""+file+"\"");}
+    static void Reveal(string file){if(!CaptureLink.Reveal(file))Warn("无法定位文件，请检查保存目录是否仍然可用。");}
     static void Notify(string message,string path){
         lastFile=path;tip=message;
         if(cfg.NotifySaved&&!testing&&!Alerts.Show(path)){
