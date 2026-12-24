@@ -1,0 +1,22 @@
+﻿# Dependencies are restored and verified by restore.ps1.
+/tools/
+/dist/
+/artifacts/
+.vs/
+.vscode/
+bin/
+obj/
+*.user
+*.suo
+*.exe
+*.dll
+*.pdb
+*.zip
+*.nupkg
+*.mp4
+*.log
+settings.json
+testsettings.json
+*.test
+Thumbs.db
+Desktop.ini

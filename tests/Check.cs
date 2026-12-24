@@ -1,0 +1,110 @@
+﻿using System;
+using System.IO;
+using System.Windows;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using D=System.Drawing;
+using System.Threading.Tasks;
+using System.Windows.Threading;
+namespace SnipLite {
+ static partial class App {
+    static void Snapshot(Window window,string path){
+        window.UpdateLayout();
+        var image=new RenderTargetBitmap((int)(window.ActualWidth*1.5),(int)(window.ActualHeight*1.5),144,144,PixelFormats.Pbgra32);
+        image.Render(window);
+        var enc=new PngBitmapEncoder();enc.Frames.Add(BitmapFrame.Create(image));
+        using(var f=File.Create(path))enc.Save(f);
+    }
+    static void Check(string dir){
+        Application.Current.Dispatcher.BeginInvoke(new Action(async ()=>{
+            var log=Path.Combine(dir,"check.txt");
+            try {
+                cfg=new Pref();UI.Theme(1);snipKey="Win + Shift + S";recKey="Win + Shift + R";
+                home=UI.Win("SnipLite",504);home.WindowStartupLocation=WindowStartupLocation.Manual;home.Left=-8000;home.Top=-8000;home.ShowInTaskbar=false;home.ShowActivated=false;
+                DrawHome();home.Show();await Task.Delay(150);
+                Snapshot(home,Path.Combine(dir,"home.png"));
+                cfg.Folder=dir;cfg.PhotoFolder=Path.Combine(dir,"image-test");Settings();
+                UI.Theme(2);video=true;DrawHome();await Task.Delay(120);
+                Snapshot(home,Path.Combine(dir,"dark.png"));
+                File.WriteAllText(log,"UI OK\n");
+                using(var bmp=new D.Bitmap(900,350)){
+                    using(var g=D.Graphics.FromImage(bmp))
+                    using(var font=new D.Font("Microsoft YaHei UI",56,D.FontStyle.Regular,D.GraphicsUnit.Pixel)){
+                        g.Clear(D.Color.White);g.DrawString("轻截 屏幕录制 12345",font,D.Brushes.Black,60,55);
+                        g.FillRectangle(D.Brushes.Blue,320,214,91,53);
+                        for(int i=1;i<=4;i++)new Mark{Tool=i,Ink=D.Color.Red,Text="文字",A=new D.Point(i*150,200),B=new D.Point(i*150+120,295)}.Paint(g,bmp,1.5f);
+                    }
+                    if(bmp.GetPixel(320,230).ToArgb()==D.Color.Blue.ToArgb() && bmp.GetPixel(318,230).ToArgb()!=D.Color.Blue.ToArgb()) throw new Exception("Mosaic check");
+                    var bytes=Selection.Png(bmp);
+                    if(!SaveImage(bmp,null)||!File.Exists(lastFile)||Path.GetDirectoryName(lastFile)!=cfg.PhotoFolder)throw new Exception("Image destination");
+                    using(var source=new D.Bitmap(5,5))
+                    using(var canvas=new D.Bitmap(5,5)){
+                        using(var g=D.Graphics.FromImage(source))g.Clear(D.Color.FromArgb(200,200,200));
+                        using(var frame=new Frame(source))
+                        using(var g=D.Graphics.FromImage(canvas))frame.Paint(g,new D.Rectangle(0,0,5,5),new D.Rectangle(0,0,2,2));
+                        var dim=canvas.GetPixel(3,3);
+                        if(dim.R!=dim.B||dim.G!=dim.R||Math.Abs(dim.R-136)>1||canvas.GetPixel(1,1).R!=200)throw new Exception("Dim pixels");
+                    }
+                    File.AppendAllText(log,"PNG AND DIM OK\n");
+                    File.WriteAllBytes(Path.Combine(dir,"marks.png"),bytes);
+                    File.AppendAllText(log,"MARKS OK\n");
+                    string value=await TextScan.Read(bytes);
+                    File.AppendAllText(log,"OCR "+value+"\n");
+                    if(!value.Replace(" ","").Contains("轻截屏幕录制12345"))throw new Exception("OCR failed");
+                }
+                if(File.Exists(Path.Combine(dir,"run-flow.test"))){
+                    Pref.FileName=Path.Combine(dir,"testsettings.json");
+                    cfg.Folder=dir;cfg.Speaker=cfg.Mic=cfg.Cursor=false;
+                    UI.Theme(1);video=true;wasOpen=true;busy=true;
+                    hwnd=new System.Windows.Interop.WindowInteropHelper(home).Handle;
+                    var sc=System.Windows.Forms.Screen.PrimaryScreen;
+                    using(var fake=new D.Bitmap(Path.Combine(dir,"marks.png"))){
+                        var selection=new Selection(sc,false,false,false,fake);
+                        selection.Finished=(a,h)=>{};
+                        selection.Show();await Task.Delay(180);
+                        selection.VerifySelection(dir);
+                    }
+                    File.AppendAllText(log,"SELECTION OK\n");
+                    var art=new System.Windows.Forms.Form{StartPosition=System.Windows.Forms.FormStartPosition.CenterScreen,FormBorderStyle=System.Windows.Forms.FormBorderStyle.None,ClientSize=new D.Size(960,540),ShowInTaskbar=false,BackColor=D.Color.MidnightBlue};
+                    int x=0;
+                    art.Paint+=(s,e)=>{
+                        using(var font=new D.Font("Segoe UI",24))e.Graphics.DrawString("SnipLite     /     Recording test",font,D.Brushes.White,80,90);
+                        e.Graphics.FillRectangle(D.Brushes.Turquoise,x,300,140,70);
+                    };
+                    var clock=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(20)};
+                    clock.Tick+=(s,e)=>{x=(x+12)%820;art.Invalidate(new D.Rectangle(0,300,960,70));};
+                    art.Show();clock.Start();await Task.Delay(220);
+                    var guideTest=new BorderGuide(art.Bounds); guideTest.Show();
+                    if(guideTest.Region.IsVisible(30,30)||!guideTest.Region.IsVisible(1,1))throw new Exception("Border");
+                    guideTest.Close();
+                    Prepare(sc,art.Bounds,art.Handle);
+                    await Task.Delay(200);
+                    Snapshot(bar,Path.Combine(dir,"ready.png"));
+                    File.AppendAllText(log,"BAR EXCLUSION "+UI.SetWindowDisplayAffinity(new System.Windows.Interop.WindowInteropHelper(bar).Handle,0x11)+"\n");
+                    Start(sc,art.Bounds,art.Handle);
+                    for(int i=0;i<50&&!ready;i++)await Task.Delay(100);
+                    if(!ready)throw new Exception("Ready timeout");
+                    File.AppendAllText(log,"READY\n");
+                    await Task.Delay(1050);
+                    Snapshot(bar,Path.Combine(dir,"bar.png"));
+                    Pause();await Task.Delay(670);Pause();
+                    await Task.Delay(1030);Stop();
+                    for(int i=0;i<80&&rec!=null;i++)await Task.Delay(100);
+                    clock.Stop();art.Close();
+                    if(rec!=null||!File.Exists(lastFile))throw new Exception("Finish timeout");
+                    if(Path.GetDirectoryName(lastFile)!=cfg.Folder)throw new Exception("Recording destination");
+                    if(Relocate(lastFile,null)!=lastFile||!File.Exists(lastFile))throw new Exception("Save canceled");
+                    string copy=Path.Combine(dir,Guid.NewGuid()+".mp4");
+                    var nextPath=Relocate(lastFile,copy);
+                    lastFile=Relocate(nextPath,lastFile);
+                    if(File.Exists(Path.Combine(dir,"toast.test")))File.AppendAllText(log,"TOAST "+Alerts.Show(lastFile)+"\n");
+                    File.AppendAllText(log,"SAVED "+lastFile+" "+elapsed.Elapsed.TotalSeconds+"\n");
+                }
+                File.AppendAllText(log,"PASS\n");
+            }catch(Exception ex){File.AppendAllText(log,ex.ToString()+"\n");}
+            Application.Current.Shutdown();
+        }));
+    }
+ }
+}
+
