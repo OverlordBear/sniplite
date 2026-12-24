@@ -13,7 +13,7 @@ using System.Reflection;
 using Microsoft.Win32;
 
 [assembly:AssemblyTitle("轻截 SnipLite")]
-[assembly:AssemblyVersion("1.2.1.0")]
+[assembly:AssemblyVersion("1.3.0.0")]
 namespace SnipLite {
  static partial class App {
     internal static Pref cfg;
@@ -30,20 +30,30 @@ namespace SnipLite {
     [DllImport("user32.dll")]static extern bool PostMessage(IntPtr h,uint msg,IntPtr a,IntPtr b);
     static uint wake=RegisterWindowMessage("SnipLite.Show.6F04454B");
     const string StartupKey=@"Software\Microsoft\Windows\CurrentVersion\Run";
+    static readonly bool Integrated=File.Exists(Bridge.Location("SnipLite.Service.exe"));
     static bool LoginEnabled(){
+        if(Integrated)return (int)Registry.GetValue(@"HKEY_CURRENT_USER\Software\SnipLite","ServiceSignIn",0)==1;
         using(var key=Registry.CurrentUser.OpenSubKey(StartupKey)){
             return key!=null&&key.GetValue("SnipLite.Keys")!=null;
         }
     }
     static void Login(bool enabled){
+        if(Integrated){
+            Registry.SetValue(@"HKEY_CURRENT_USER\Software\SnipLite","ServiceSignIn",enabled?1:0);
+            return;
+        }
         using(var key=Registry.CurrentUser.CreateSubKey(StartupKey)){
             if(enabled&&cfg.Background&&cfg.Keys!=4)
-                key.SetValue("SnipLite.Keys","\""+Bridge.Location("SnipLite.Keys.exe")+"\" "+cfg.Keys);
+                key.SetValue("SnipLite.Keys","\""+Bridge.Location("SnipLite.Agent.exe")+"\" "+cfg.Keys);
             else key.DeleteValue("SnipLite.Keys",false);
         }
     }
     [STAThread]static void Main(string[] args){
         string cmd=args.Length==0?"":args[0];
+        if(cmd=="--agent-mode"){
+            var pref=Pref.Load();
+            Environment.ExitCode=100+(pref.Background?pref.Keys:4);return;
+        }
         if(cmd=="--reveal"){
             Environment.ExitCode=args.Length==2&&CaptureLink.Reveal(CaptureLink.Resolve(args[1]))?0:1;
             return;
@@ -79,7 +89,7 @@ namespace SnipLite {
     static void Dispatch(int op){
         if(busy||configuring)return;
         if(op==4){if(pins==0)Quit();return;}
-        if(op==1||op==2){Begin(op==2,op==1&&cfg.Keys==1);return;}
+        if(op==1||op==2){Begin(op==2,true);return;}
         Open();if(op==3)Settings();
     }
     static IntPtr Hook(IntPtr h,int m,IntPtr w,IntPtr l,ref bool handled){
@@ -90,11 +100,13 @@ namespace SnipLite {
     static void Hotkeys(){
         snipKey=recKey="未绑定";tip="";
         int status=Bridge.Send(Bridge.Query);
+        if(status!=0&&cfg.Keys<4&&(status>>8)!=cfg.Keys+1&&Bridge.Send(Bridge.Rebind,cfg.Keys)!=0)
+            status=Bridge.Send(Bridge.Query);
         if((status>>8)!=cfg.Keys+1){
             if(status!=0)Bridge.Stop();
             if(cfg.Keys==4)return;
             try{
-                using(var proc=Bridge.Launch("SnipLite.Keys.exe",cfg.Keys.ToString())){
+                using(var proc=Bridge.Launch("SnipLite.Agent.exe",cfg.Keys.ToString())){
                     for(int i=0;i<60;i++){
                         status=Bridge.Send(Bridge.Query);
                         if(status!=0)break;
@@ -151,10 +163,11 @@ namespace SnipLite {
         if(wasOpen)DwmFlush();
         try{
             var screen=F.Screen.FromPoint(F.Cursor.Position);
-            if(movie&&cfg.Mode==2){PickWindow();return;}
+            if(!forceRegion&&movie&&cfg.Mode==2){PickWindow();return;}
             var select=new Selection(screen,movie,!forceRegion&&cfg.Mode!=0,!forceRegion&&cfg.Mode==2);
             select.Finished=(area,hw)=>{
-                if(area.Width>0){video=true;Prepare(screen,area,hw);}
+                if(select.RequestWindow){video=true;PickWindow();}
+                else if(area.Width>0){video=true;Prepare(screen,area,hw);}
                 else Done();
             };
             select.Show();select.Activate();

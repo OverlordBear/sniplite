@@ -5,7 +5,7 @@ $root=Join-Path $PSScriptRoot 'tools'
 New-Item -ItemType Directory -Force -Path $root | Out-Null
 function Get-SnipArchive([string]$url,[string]$file){
     if(!(Test-Path -LiteralPath $file)){
-        & curl.exe -fLsS --retry 3 --connect-timeout 20 --max-time 180 -o "$file.part" $url
+        & curl.exe -fLsS --retry 3 --connect-timeout 20 --max-time 1200 -o "$file.part" $url
         if($LASTEXITCODE){throw "Download failed for $url"}
         Move-Item -LiteralPath "$file.part" -Destination $file
     }
@@ -28,4 +28,13 @@ if(!$NoInstaller){
     if(!(Test-Path -LiteralPath (Join-Path $root 'nsis-3.11\makensis.exe'))){
         Expand-Archive -LiteralPath $archive -DestinationPath $root -Force
     }
+}
+$tc='llvm-mingw-20261215-ucrt-x86_64'
+$compiler=Join-Path $root "$tc\bin\clang++.exe"
+if(!(Test-Path -LiteralPath $compiler)){
+    $pkg=Join-Path $root "$tc.zip"
+    Get-SnipArchive "https://github.com/mstorsjo/llvm-mingw/releases/download/20261215/$tc.zip" $pkg
+    if((Get-FileHash $pkg).Hash -ne '3a8a99a53ba23f48e8f9c41214e3170a97aeb1b0b7d9dd2eb4e2c514669a2797'){throw 'LLVM-MinGW SHA256 mismatch'}
+    & tar.exe -xf $pkg -C $root
+    if($LASTEXITCODE){throw 'Could not extract LLVM-MinGW'}
 }

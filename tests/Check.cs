@@ -84,6 +84,18 @@ namespace SnipLite {
                         selection.VerifySelection(dir);
                     }
                     File.AppendAllText(log,"SELECTION OK\n");
+                    foreach(int slot in new[]{3,4}){
+                        using(var fake=new D.Bitmap(Path.Combine(dir,"marks.png"))){
+                            var select=new Selection(sc,false,false,false,fake);
+                            var complete=new TaskCompletionSource<D.Rectangle>();
+                            select.Finished=(a,h)=>complete.TrySetResult(a);
+                            select.Show();await Task.Delay(100);select.ClickMode(1);select.ClickMode(slot);
+                            if(await Task.WhenAny(complete.Task,Task.Delay(1500))!=complete.Task||
+                               select.RequestWindow!=(slot==3)||complete.Task.Result!=(slot==3?D.Rectangle.Empty:sc.Bounds))
+                                throw new Exception("Recording mode selection "+slot);
+                        }
+                    }
+                    File.AppendAllText(log,"MODE BAR OK\n");
                     var art=new System.Windows.Forms.Form{StartPosition=System.Windows.Forms.FormStartPosition.CenterScreen,FormBorderStyle=System.Windows.Forms.FormBorderStyle.None,ClientSize=new D.Size(960,540),ShowInTaskbar=false,BackColor=D.Color.MidnightBlue};
                     int x=0;
                     art.Paint+=(s,e)=>{

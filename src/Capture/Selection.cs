@@ -43,9 +43,10 @@ namespace SnipLite {
         }
     }
 
-    sealed class Selection : Form {
+    sealed partial class Selection : Form {
         readonly Screen screen;
-        readonly bool video,full,pick;
+        readonly bool full;
+        bool video,pick;
         Bitmap frozen,edited;
         Frame frame;
         Rectangle area,tools;
@@ -96,6 +97,20 @@ namespace SnipLite {
         }
 
         internal void VerifySelection(string dir){
+            if(video||pick)throw new Exception("Expected screenshot by default");
+            for(int i=0;i<2;i++){
+                using(var render=new Bitmap(Width,Height)){
+                    DrawToBitmap(render,ClientRectangle);
+                    var r=Bar;r.Inflate(S(14),S(14));
+                    using(var view=render.Clone(r,PixelFormat.Format32bppRgb))
+                        view.Save(Path.Combine(dir,i==0?"shot-mode.png":"record-mode.png"),ImageFormat.Png);
+                }
+                ClickMode(1-i);
+                if(video!=(i==0)||dragging||editing)throw new Exception("Mode switch");
+            }
+            ClickMode(3);
+            if(!pick||video)throw new Exception("Window capture");
+            ClickMode(2);
             Benchmark(dir);
             OnMouseDown(new MouseEventArgs(MouseButtons.Left,1,80,90,0));
             OnMouseUp(new MouseEventArgs(MouseButtons.Left,1,1040,500,0));
@@ -112,6 +127,10 @@ namespace SnipLite {
             var tile=Tile(12);
             OnMouseDown(new MouseEventArgs(MouseButtons.Left,1,tile.X+3,tile.Y+3,0));
             if(result!=new Rectangle(screen.Bounds.X+80,screen.Bounds.Y+90,960,410))throw new Exception("Transition");
+        }
+        internal void ClickMode(int i){
+            var r=Slot(i);
+            OnMouseDown(new MouseEventArgs(MouseButtons.Left,1,r.X+r.Width/2,r.Y+r.Height/2,0));
         }
         #endif
         // The shell can leave the previous application focused during a cold start.
@@ -193,11 +212,7 @@ namespace SnipLite {
                 Fill(g,dim,Color.FromArgb(224,21,21,22),S(10));Center(g,area.Width+" × "+area.Height,dim,ui,Color.White);
             }
             g.SmoothingMode=SmoothingMode.AntiAlias;
-            if(!editing&&!dragging){
-                var banner=new Rectangle((Width-S(444))/2,S(24),S(444),S(43));
-                Fill(g,banner,Color.FromArgb(218,23,23,25),S(20));
-                Center(g,(pick?"单击窗口截图":video?"拖动选择录屏区域":"拖动选择截图区域")+"     ·     Ctrl + A 全屏     ·     Esc 取消",banner,ui,Color.White);
-            }
+            if(!editing&&!dragging&&Rectangle.Inflate(Bar,S(10),S(10)).IntersectsWith(e.ClipRectangle))DrawBar(g);
             if(editing){
                 bool dark=UI.dark;
                 var text=dark?Color.White:Color.FromArgb(34,34,36);
@@ -234,6 +249,7 @@ namespace SnipLite {
             if(working)return;
             if(e.Button==MouseButtons.Right){if(editing)Reset();else Close();return;}
             if(e.Button!=MouseButtons.Left)return;
+            if(!editing&&!dragging&&Bar.Contains(e.Location)){ChooseMode(HitMode(e.Location));return;}
             if(editing){
                 CommitText();int i=Which(e.Location);if(i>=0){Command(i);return;}
                 if(!area.Contains(e.Location)||tools.Contains(e.Location))return;
@@ -247,7 +263,7 @@ namespace SnipLite {
             }else if(pick){area=HitWindow(e.Location);Selected();return;}
             else{anchor=e.Location;area=new Rectangle(anchor,Size.Empty);}
             dragging=true;Capture=true;
-            if(!editing)Invalidate(new Rectangle(0,0,Width,S(75)));
+            if(!editing){hot=-1;Invalidate(Rectangle.Inflate(Bar,S(10),S(10)));}
         }
         Rectangle LabelBounds(Rectangle r){
             return new Rectangle(Math.Min(Width-S(128),r.X),Math.Max(0,r.Top-S(32)),S(128),S(29));
@@ -279,7 +295,12 @@ namespace SnipLite {
             }else if(editing){
                 int i=Which(e.Location);if(i!=hover){hover=i;Invalidate(tools);}
                 Cursor=i>=0?Cursors.Hand:tool==3?Cursors.IBeam:Cursors.Cross;
-            }else if(pick){var a=HitWindow(e.Location);if(a!=area){area=a;Invalidate();}}
+            }else{
+                int next=HitMode(e.Location);
+                if(next!=hot){hot=next;Dirty(Bar);}
+                Cursor=hot>=0?Cursors.Hand:pick?Cursors.Default:Cursors.Cross;
+                if(pick&&hot==-1){var a=HitWindow(e.Location);if(a!=area){area=a;Invalidate();}}
+            }
         }
         protected override void OnMouseUp(MouseEventArgs e){
             if(!dragging||e.Button!=MouseButtons.Left)return;

@@ -23,7 +23,8 @@ namespace SnipLite {
         }
         // Set the AUMID on the shortcut already created by NSIS.
         internal static bool Register(){
-            string path=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs),"轻截 SnipLite","轻截 SnipLite.lnk");
+            var programs=File.Exists(Bridge.Location("SnipLite.Service.exe"))?Environment.SpecialFolder.CommonPrograms:Environment.SpecialFolder.Programs;
+            string path=Path.Combine(Environment.GetFolderPath(programs),"轻截 SnipLite","轻截 SnipLite.lnk");
             if(!File.Exists(path))return false;
             object link=null;
             try{

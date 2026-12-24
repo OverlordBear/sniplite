@@ -14,7 +14,7 @@ namespace SnipLite {
         static readonly byte[] purpose=Encoding.UTF8.GetBytes("SnipLite.Desktop.Capture/reveal/v1");
 
         internal static bool Registered(){
-            using(var key=Registry.CurrentUser.OpenSubKey(@"Software\Classes\"+Scheme+@"\shell\open\command")){
+            using(var key=Registry.ClassesRoot.OpenSubKey(Scheme+@"\shell\open\command")){
                 string command="\""+typeof(CaptureLink).Assembly.Location+"\" --reveal \"%1\"";
                 return key!=null && string.Equals(key.GetValue("") as string,command,StringComparison.OrdinalIgnoreCase);
             }

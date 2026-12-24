@@ -109,7 +109,7 @@ namespace SnipLite {
             UI.Rule(),UI.T("快捷键与外观",15,UI.Ink,true),
             Option("快捷键",shortcuts,next.Keys,x=>next.Keys=x),
             Toggle("关闭窗口后保留快捷键，不显示托盘图标",next.Background,x=>next.Background=x),
-            Toggle("登录 Windows 后启用快捷键",login,x=>login=x),
+            Toggle(Integrated?"由 Windows 服务在登录时启用快捷键":"登录 Windows 后启用快捷键",login,x=>login=x),
             UI.T("录制中   Ctrl + Alt + P 暂停 / 继续，Ctrl + Alt + Q 停止",12,UI.Muted),
             Option("外观",new[]{"跟随系统","浅色","深色"},next.Theme,x=>next.Theme=x));
         var save=UI.Btn("","保存",()=>{
@@ -124,7 +124,7 @@ namespace SnipLite {
             if(pins>0){Warn("请先关闭贴图。");return;}
             w.Close();Bridge.Stop();home.Dispatcher.BeginInvoke(new Action(Quit));
         },0,92,"退出程序并释放所有快捷键");
-        var actions=UI.Ends(UI.Row(exit,UI.T("  1.2.1",12,UI.Muted)),UI.Row(UI.Btn("","取消",w.Close),save));
+        var actions=UI.Ends(UI.Row(exit,UI.T(Integrated?"  1.3.0 · 服务版":"  1.3.0",12,UI.Muted)),UI.Row(UI.Btn("","取消",w.Close),save));
         actions.Margin=new Thickness(14,9,16,14);
         var body=UI.Box(options,UI.Card,16,14,true);body.Margin=new Thickness(15,0,15,0);
         var scroll=new ScrollViewer{Content=body,MaxHeight=Math.Max(220,SystemParameters.WorkArea.Height-159),VerticalScrollBarVisibility=ScrollBarVisibility.Auto};

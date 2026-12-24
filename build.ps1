@@ -18,15 +18,25 @@ foreach($lib in 'Foundation','Storage','Graphics','Media','Globalization','Syste
 $refs+="$bin\ScreenRecorderLib.dll"
 $args2=$refs|ForEach-Object {"/r:$_"}
 $common=@('/nologo','/utf8output','/target:winexe','/platform:x64','/optimize+','/win32manifest:src\app.manifest','/win32icon:src\SnipLite.ico')
-& "$fw\csc.exe" @common "/r:$fw\WPF\WindowsBase.dll" /out:dist\SnipLite\SnipLite.Keys.exe src\Shared\Bridge.cs src\Shell\KeyHost.cs src\Shell\SnipShortcut.cs
-if($LASTEXITCODE -ne 0){throw 'Shortcut host compilation failed'}
+$cc='tools\llvm-mingw-20261215-ucrt-x86_64\bin\clang++.exe'
+$native=@('-std=c++17','-municode','-mwindows','-Os','-static','-s','-Wall','-Wextra','-Werror')
+& $cc @native -o "$bin\SnipLite.Agent.exe" src\Native\Agent.cpp -luser32 -ladvapi32
+if($LASTEXITCODE){throw 'Shortcut host compilation failed'}
+& $cc @native -o dist\SnipLite.Service.exe src\Native\Service.cpp -lwtsapi32 -luserenv -ladvapi32
+if($LASTEXITCODE){throw 'Service compilation failed'}
+if(Test-Path "$bin\SnipLite.Keys.exe"){Remove-Item -LiteralPath "$bin\SnipLite.Keys.exe"}
 $code=@('src\App.cs','src\Interface\*.cs','src\Capture\*.cs','src\Recording\*.cs','src\Shared\*.cs','src\Shell\Alerts.cs','src\Shell\CaptureLink.cs')
 if($TestBuild){$code+=@('/define:DIAGNOSTICS','tests\Check.cs')}
 & "$fw\csc.exe" @common /out:dist\SnipLite\SnipLite.exe @args2 @code
 
 if($LASTEXITCODE -ne 0){throw 'compile failed'}
 if($SkipSetup -or $TestBuild){return}
-if(Test-Path setup.nsi){& .\tools\nsis-3.11\makensis.exe /V2 setup.nsi; if($LASTEXITCODE -ne 0){throw 'package failed'}}
+& .\tools\nsis-3.11\makensis.exe /V2 setup.nsi
+if($LASTEXITCODE){throw 'Standard installer failed'}
+& .\tools\nsis-3.11\makensis.exe /V2 /DSYSTEM_INSTALL setup.nsi
+if($LASTEXITCODE){throw 'Service installer failed'}
+& .\tools\nsis-3.11\makensis.exe /V2 choose.nsi
+if($LASTEXITCODE){throw 'Installer mode selector failed'}
 
 
 
