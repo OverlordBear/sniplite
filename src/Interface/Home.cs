@@ -124,7 +124,7 @@ namespace SnipLite {
             if(pins>0){Warn("请先关闭贴图。");return;}
             w.Close();Bridge.Stop();home.Dispatcher.BeginInvoke(new Action(Quit));
         },0,92,"退出程序并释放所有快捷键");
-        var actions=UI.Ends(UI.Row(exit,UI.T(Integrated?"  1.3.0 · 服务版":"  1.3.0",12,UI.Muted)),UI.Row(UI.Btn("","取消",w.Close),save));
+        var actions=UI.Ends(UI.Row(exit,UI.T(Integrated?"  1.3.1 · 服务版":"  1.3.1",12,UI.Muted)),UI.Row(UI.Btn("","取消",w.Close),save));
         actions.Margin=new Thickness(14,9,16,14);
         var body=UI.Box(options,UI.Card,16,14,true);body.Margin=new Thickness(15,0,15,0);
         var scroll=new ScrollViewer{Content=body,MaxHeight=Math.Max(220,SystemParameters.WorkArea.Height-159),VerticalScrollBarVisibility=ScrollBarVisibility.Auto};

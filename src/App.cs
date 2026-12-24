@@ -13,7 +13,7 @@ using System.Reflection;
 using Microsoft.Win32;
 
 [assembly:AssemblyTitle("轻截 SnipLite")]
-[assembly:AssemblyVersion("1.3.0.0")]
+[assembly:AssemblyVersion("1.3.1.0")]
 namespace SnipLite {
  static partial class App {
     internal static Pref cfg;

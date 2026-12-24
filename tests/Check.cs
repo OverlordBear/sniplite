@@ -7,6 +7,30 @@ using D=System.Drawing;
 using System.Threading.Tasks;
 using System.Windows.Threading;
 namespace SnipLite {
+ sealed partial class Selection {
+    void VerifyHover(string dir){
+        Refresh();
+        var buffer=barBuffer;
+        int before=frame.PaintCount;
+        var watch=System.Diagnostics.Stopwatch.StartNew();
+        for(int i=0;i<120;i++){
+            int index=i%6;
+            var r=Slot(index);
+            OnMouseMove(new System.Windows.Forms.MouseEventArgs(System.Windows.Forms.MouseButtons.None,0,r.X+3,r.Y+3,0));
+            Update();
+            if(hot!=index||paintedHot!=index||barBuffer!=buffer||frame.PaintCount!=before)
+                throw new Exception("Unexpected desktop redraw or missed hover at "+index);
+            int x=r.X-Bar.X,y=r.Y-Bar.Y;
+            if(buffer.GetPixel(x,y)!=buffer.GetPixel(x+2,y+r.Height/2))
+                throw new Exception("Non-rectangular highlight");
+            if(i==1)buffer.Save(Path.Combine(dir,"hover.png"),D.Imaging.ImageFormat.Png);
+        }
+        OnMouseLeave(EventArgs.Empty);Update();
+        if(paintedHot!=-1||frame.PaintCount!=before)throw new Exception("Mouse leave repainted desktop");
+        watch.Stop();
+        File.AppendAllText(Path.Combine(dir,"check.txt"),"HOVER OK 120 moves, 0 desktop redraws, "+watch.ElapsedMilliseconds+" ms total\n");
+    }
+ }
  static partial class App {
     static void CheckNotificationLinks(string dir){
         var png=Path.Combine(dir,"中文 & 空格 #1.png");

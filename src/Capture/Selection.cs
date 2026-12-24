@@ -98,6 +98,7 @@ namespace SnipLite {
 
         internal void VerifySelection(string dir){
             if(video||pick)throw new Exception("Expected screenshot by default");
+            VerifyHover(dir);
             for(int i=0;i<2;i++){
                 using(var render=new Bitmap(Width,Height)){
                     DrawToBitmap(render,ClientRectangle);
@@ -153,6 +154,12 @@ namespace SnipLite {
             }
             base.WndProc(ref msg);
         }
+        protected override void OnLoad(EventArgs e){
+            base.OnLoad(e);Bounds=screen.Bounds;
+            using(var g=CreateGraphics())scale=Math.Min(g.DpiX/96f,ClientSize.Width/754f);
+            ui=new Font("Microsoft YaHei UI",13*scale,FontStyle.Regular,GraphicsUnit.Pixel);
+            icons=new Font("Segoe MDL2 Assets",16*scale,GraphicsUnit.Pixel);
+        }
         protected override void OnShown(EventArgs e){
             base.OnShown(e);Bounds=screen.Bounds;
             if(GetForegroundWindow()!=Handle){
@@ -160,9 +167,6 @@ namespace SnipLite {
                 RegisterHotKey(Handle,101,0x4000,27);
                 RegisterHotKey(Handle,102,0x4002,65);
             }
-            using(var g=CreateGraphics())scale=Math.Min(g.DpiX/96f,ClientSize.Width/754f);
-            ui=new Font("Microsoft YaHei UI",13*scale,FontStyle.Regular,GraphicsUnit.Pixel);
-            icons=new Font("Segoe MDL2 Assets",16*scale,GraphicsUnit.Pixel);
             Invalidate();
             if(pick){area=HitWindow(PointToClient(MousePosition));Invalidate();}
             else if(full){area=ClientRectangle;BeginInvoke(new Action(Selected));}
@@ -188,13 +192,20 @@ namespace SnipLite {
             using(var b=new SolidBrush(c))using(var path=Round(r,d))g.FillPath(b,path);
         }
         void Center(Graphics g,string s,Rectangle r,Font f,Color ink){
-            TextRenderer.DrawText(g,s,f,r,ink,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.NoPadding|TextFormatFlags.SingleLine);
+            TextRenderer.DrawText(g,s,f,r,ink,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.NoPadding|TextFormatFlags.SingleLine|TextFormatFlags.PreserveGraphicsClipping);
         }
         protected override void OnPaint(PaintEventArgs e){
             var g=e.Graphics;if(frozen==null)return;
-            frame.Paint(g,e.ClipRectangle,area);
+            var clip=e.ClipRectangle;
+            bool showBar=ui!=null&&!editing&&!dragging&&Bar.IntersectsWith(clip);
+            if(showBar){
+                DrawBar(g,clip);
+                if(Bar.Contains(clip))return;
+            }
+            frame.Paint(g,clip,area,showBar?Bar:Rectangle.Empty);
             if(ui==null)return;
             if(area.Width>0&&area.Height>0){
+                if(showBar)g.ExcludeClip(Bar);
                 if(edited!=null&&area.IntersectsWith(e.ClipRectangle)){
                     var dest=Rectangle.Intersect(area,e.ClipRectangle);
                     var src=dest;src.Offset(-area.X,-area.Y);
@@ -212,7 +223,6 @@ namespace SnipLite {
                 Fill(g,dim,Color.FromArgb(224,21,21,22),S(10));Center(g,area.Width+" × "+area.Height,dim,ui,Color.White);
             }
             g.SmoothingMode=SmoothingMode.AntiAlias;
-            if(!editing&&!dragging&&Rectangle.Inflate(Bar,S(10),S(10)).IntersectsWith(e.ClipRectangle))DrawBar(g);
             if(editing){
                 bool dark=UI.dark;
                 var text=dark?Color.White:Color.FromArgb(34,34,36);
@@ -263,7 +273,7 @@ namespace SnipLite {
             }else if(pick){area=HitWindow(e.Location);Selected();return;}
             else{anchor=e.Location;area=new Rectangle(anchor,Size.Empty);}
             dragging=true;Capture=true;
-            if(!editing){hot=-1;Invalidate(Rectangle.Inflate(Bar,S(10),S(10)));}
+            if(!editing){hot=-1;Invalidate(Bar);}
         }
         Rectangle LabelBounds(Rectangle r){
             return new Rectangle(Math.Min(Width-S(128),r.X),Math.Max(0,r.Top-S(32)),S(128),S(29));
@@ -297,10 +307,14 @@ namespace SnipLite {
                 Cursor=i>=0?Cursors.Hand:tool==3?Cursors.IBeam:Cursors.Cross;
             }else{
                 int next=HitMode(e.Location);
-                if(next!=hot){hot=next;Dirty(Bar);}
+                Highlight(next);
                 Cursor=hot>=0?Cursors.Hand:pick?Cursors.Default:Cursors.Cross;
                 if(pick&&hot==-1){var a=HitWindow(e.Location);if(a!=area){area=a;Invalidate();}}
             }
+        }
+        protected override void OnMouseLeave(EventArgs e){
+            if(!editing&&!dragging)Highlight(-1);
+            base.OnMouseLeave(e);
         }
         protected override void OnMouseUp(MouseEventArgs e){
             if(!dragging||e.Button!=MouseButtons.Left)return;
@@ -329,7 +343,7 @@ namespace SnipLite {
         void Reset(){
             if(input!=null){input.Dispose();input=null;}
             if(edited!=null){edited.Dispose();edited=null;}
-            DoubleBuffered=false;history.Clear();tool=0;note="";editing=dragging=false;area=Rectangle.Empty;Invalidate();
+            DoubleBuffered=false;history.Clear();tool=0;hot=hover=-1;note="";editing=dragging=false;area=Rectangle.Empty;Invalidate();
         }
         void Copy(){try{Clipboard.SetImage(edited);Close();}catch(Exception ex){note=ex.Message;Invalidate();}}
         async void Command(int i){
@@ -389,6 +403,7 @@ namespace SnipLite {
         }
         protected override void OnFormClosed(FormClosedEventArgs e){
             ReleaseCommands();base.OnFormClosed(e);
+            if(barBuffer!=null)barBuffer.Dispose();
             if(edited!=null)edited.Dispose();frame.Dispose();frozen.Dispose();frozen=null;
             if(ui!=null){ui.Dispose();icons.Dispose();}
             var done=Finished;var a=result;

@@ -11,6 +11,9 @@ namespace SnipLite {
         [DllImport("gdi32.dll")]static extern bool DeleteObject(IntPtr obj);
         [DllImport("gdi32.dll")]static extern bool DeleteDC(IntPtr dc);
         [DllImport("gdi32.dll")]static extern bool BitBlt(IntPtr dst,int x,int y,int w,int h,IntPtr src,int sx,int sy,int op);
+        [DllImport("gdi32.dll")]static extern int SaveDC(IntPtr dc);
+        [DllImport("gdi32.dll")]static extern bool RestoreDC(IntPtr dc,int state);
+        [DllImport("gdi32.dll")]static extern int ExcludeClipRect(IntPtr dc,int left,int top,int right,int bottom);
         sealed class Surface:IDisposable{
             public IntPtr dc;
             IntPtr bitmap,old;
@@ -25,6 +28,9 @@ namespace SnipLite {
             }
         }
         Surface pixels,shade;
+        #if DIAGNOSTICS
+        internal int PaintCount;
+        #endif
         internal Frame(Bitmap original){
             // Preserve native pixels and neutral blacks. Calculate the dim exposure only
             // once, applying exactly the same gain to red, green and blue.
@@ -44,9 +50,19 @@ namespace SnipLite {
         static void Blit(IntPtr dest,Surface src,Rectangle r){
             if(r.Width>0&&r.Height>0)BitBlt(dest,r.X,r.Y,r.Width,r.Height,src.dc,r.X,r.Y,0x00CC0020);
         }
-        internal void Paint(Graphics g,Rectangle bounds,Rectangle area){
+        internal void Paint(Graphics g,Rectangle bounds,Rectangle area,Rectangle cover=default(Rectangle)){
+            #if DIAGNOSTICS
+            PaintCount++;
+            #endif
             var dc=g.GetHdc();
+            int state=0;
             try{
+                // GDI BitBlt bypasses the GDI+ clip. Keep the opaque toolbar
+                // untouched even when window selection invalidates the desktop.
+                if(!cover.IsEmpty){
+                    state=SaveDC(dc);
+                    if(state!=0)ExcludeClipRect(dc,cover.Left,cover.Top,cover.Right,cover.Bottom);
+                }
                 var r=Rectangle.Intersect(bounds,area);
                 if(r.Width<=0||r.Height<=0){Blit(dc,shade,bounds);return;}
                 Blit(dc,shade,Rectangle.FromLTRB(bounds.Left,bounds.Top,bounds.Right,r.Top));
@@ -54,7 +70,7 @@ namespace SnipLite {
                 Blit(dc,shade,Rectangle.FromLTRB(bounds.Left,r.Top,r.Left,r.Bottom));
                 Blit(dc,shade,Rectangle.FromLTRB(r.Right,r.Top,bounds.Right,r.Bottom));
                 Blit(dc,pixels,r);
-            }finally{g.ReleaseHdc(dc);}
+            }finally{if(state!=0)RestoreDC(dc,state);g.ReleaseHdc(dc);}
         }
         public void Dispose(){pixels.Dispose();shade.Dispose();}
     }
