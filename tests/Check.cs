@@ -8,9 +8,52 @@ using System.Threading.Tasks;
 using System.Windows.Threading;
 namespace SnipLite {
  sealed partial class Selection {
+    void DrawTestWaves(D.Graphics g){
+        // Fine lines across a broad colour boundary distinguish blur from tint.
+        using(var sky=new D.Drawing2D.LinearGradientBrush(ClientRectangle,D.Color.FromArgb(20,54,115),D.Color.FromArgb(117,191,199),15f))
+            g.FillRectangle(sky,ClientRectangle);
+        using(var sun=new D.SolidBrush(D.Color.FromArgb(240,193,146)))
+            g.FillRectangle(sun,Width/2,0,Width-Width/2,Height);
+        g.SmoothingMode=D.Drawing2D.SmoothingMode.AntiAlias;
+        using(var pen=new D.Pen(D.Color.FromArgb(185,255,255,255),2)){
+            for(int i=-16;i<18;i++){
+                int y=i*12;
+                g.DrawBezier(pen,Width/2-800,y+180,Width/2-240,y-180,Width/2+40,y+420,Width/2+680,y-180);
+            }
+        }
+    }
+    void SaveBarPreview(string dir,string name){
+        var r=Bar;r.Inflate(S(42),S(17));r.Height+=S(22);
+        r=D.Rectangle.Intersect(ClientRectangle,r);
+        using(var render=new D.Bitmap(Width,Height)){
+            DrawToBitmap(render,ClientRectangle);
+            using(var view=render.Clone(r,D.Imaging.PixelFormat.Format32bppRgb))
+                view.Save(Path.Combine(dir,name+".png"),D.Imaging.ImageFormat.Png);
+        }
+    }
+    void VerifyFrost(string dir){
+        Refresh();
+        var glass=barSurface;
+        int w=glass.Width,y=glass.Height/2;
+        int change=glass.GetPixel(w*3/4,y).R-glass.GetPixel(w/4,y).R;
+        if(Frost.Allowed){
+            if(change<35)throw new Exception("Glass obscures backdrop colour");
+            int transition=glass.GetPixel(w/2+S(8),y).R-glass.GetPixel(w/2-S(8),y).R;
+            if(transition<5||transition>change*0.75)throw new Exception("Expected a soft transition across the toolbar");
+        }
+        // Switching themes rebuilds the cached surface through DrawBar.
+        UI.Theme(2);Refresh();
+        SaveBarPreview(dir,"shot-dark");
+        App.cfg.Frosted=false;UI.Theme(1);Refresh();
+        SaveBarPreview(dir,"shot-opaque");
+        if(Math.Abs(barSurface.GetPixel(w*3/4,y).R-barSurface.GetPixel(w/4,y).R)>2)
+            throw new Exception("Opaque toolbar leaked backdrop");
+        App.cfg.Frosted=true;UI.Theme(2);Refresh();UI.Theme(1);Refresh();
+        File.AppendAllText(Path.Combine(dir,"check.txt"),"TOOLBAR FROST OK, backdrop red channel difference "+change+"\n");
+    }
     void VerifyHover(string dir){
         Refresh();
-        var buffer=barBuffer;
+        var buffer=barBuffer;var surface=barSurface;
         int before=frame.PaintCount;
         var watch=System.Diagnostics.Stopwatch.StartNew();
         for(int i=0;i<120;i++){
@@ -18,7 +61,7 @@ namespace SnipLite {
             var r=Slot(index);
             OnMouseMove(new System.Windows.Forms.MouseEventArgs(System.Windows.Forms.MouseButtons.None,0,r.X+3,r.Y+3,0));
             Update();
-            if(hot!=index||paintedHot!=index||barBuffer!=buffer||frame.PaintCount!=before)
+            if(hot!=index||paintedHot!=index||barBuffer!=buffer||barSurface!=surface||frame.PaintCount!=before)
                 throw new Exception("Unexpected desktop redraw or missed hover at "+index);
             int x=r.X-Bar.X,y=r.Y-Bar.Y;
             if(buffer.GetPixel(x,y)!=buffer.GetPixel(x+2,y+r.Height/2))

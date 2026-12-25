@@ -41,7 +41,7 @@ namespace SnipLite {
             if(!old.IsEmpty){Dirty(old);Dirty(LabelBounds(old));}
             Invalidate(Bar);
         }
-        // The opaque bar owns its own small back buffer. The hover path never
+        // The composited bar owns its own small back buffer. The hover path never
         // presents the frozen screen between drawing the background and icons.
         void DrawBar(Graphics target,Rectangle clip){
             var b=Bar;

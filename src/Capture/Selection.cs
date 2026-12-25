@@ -76,11 +76,10 @@ namespace SnipLite {
             using(var g=Graphics.FromImage(frozen)){
                 if(test==null)g.CopyFromScreen(sc.Bounds.Location,Point.Empty,sc.Bounds.Size);
                 else {
-                    using(var background=new LinearGradientBrush(new Rectangle(Point.Empty,frozen.Size),Color.FromArgb(42,69,117),Color.FromArgb(162,200,201),15f))
-                        g.FillRectangle(background,0,0,frozen.Width,frozen.Height);
-                    using(var glint=new SolidBrush(Color.FromArgb(232,197,164)))
-                        g.FillEllipse(glint,frozen.Width/2,-frozen.Height/4,frozen.Width/4,frozen.Height/2);
-                    g.DrawImageUnscaled(test,100,100);
+                    #if DIAGNOSTICS
+                    DrawTestWaves(g);
+                    #endif
+                    g.DrawImageUnscaled(test,100,Math.Max(100,Height/6));
                 }
             }
             frame=new Frame(frozen);
@@ -104,14 +103,10 @@ namespace SnipLite {
 
         internal void VerifySelection(string dir){
             if(video||pick)throw new Exception("Expected screenshot by default");
+            VerifyFrost(dir);
             VerifyHover(dir);
             for(int i=0;i<2;i++){
-                using(var render=new Bitmap(Width,Height)){
-                    DrawToBitmap(render,ClientRectangle);
-                    var r=Bar;r.Inflate(S(14),S(14));
-                    using(var view=render.Clone(r,PixelFormat.Format32bppRgb))
-                        view.Save(Path.Combine(dir,i==0?"shot-mode.png":"record-mode.png"),ImageFormat.Png);
-                }
+                SaveBarPreview(dir,i==0?"shot-mode":"record-mode");
                 ClickMode(1-i);
                 if(video!=(i==0)||dragging||editing)throw new Exception("Mode switch");
             }
