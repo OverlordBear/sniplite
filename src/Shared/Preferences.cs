@@ -4,7 +4,7 @@ using System.Web.Script.Serialization;
 namespace SnipLite {
  public class Pref {
     public bool Speaker=true, Mic=false, Cursor=true, Hardware=true, Quick=false, Background=true, NotifySaved=true, AskPicture=false, AskVideo=false;
-    public bool Frosted=true;
+    public bool Frosted=true, SmartSnap=true;
     public int Dim=32;
     public int Fps=60,Theme=0,Keys=1,Mode=0;
     public string PhotoFolder=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures),"SnipLite");

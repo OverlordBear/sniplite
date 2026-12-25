@@ -16,20 +16,20 @@ Var RestartKeys
 !define KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\SnipLite.6F04454B"
 Name "${PRODUCT}"
 !ifdef SYSTEM_INSTALL
-OutFile "dist\SnipLite-Service-1.4.1-x64.exe"
+OutFile "dist\SnipLite-Service-1.5.0-x64.exe"
 InstallDir "$PROGRAMFILES64\SnipLite"
 RequestExecutionLevel admin
 !else
-OutFile "dist\SnipLite-Standard-1.4.1-x64.exe"
+OutFile "dist\SnipLite-Standard-1.5.0-x64.exe"
 InstallDir "$LOCALAPPDATA\Programs\SnipLite"
 RequestExecutionLevel user
 !endif
 SetCompressor /SOLID lzma
-BrandingText "SnipLite  1.4.1   /   Windows x64"
-VIProductVersion "1.4.1.0"
+BrandingText "SnipLite  1.5.0   /   Windows x64"
+VIProductVersion "1.5.0.0"
 VIAddVersionKey "ProductName" "SnipLite"
 VIAddVersionKey "FileDescription" "轻截 SnipLite 安装程序"
-VIAddVersionKey "FileVersion" "1.4.1"
+VIAddVersionKey "FileVersion" "1.5.0"
 VIAddVersionKey "LegalCopyright" "SnipLite"
 !define MUI_ABORTWARNING
 !insertmacro MUI_PAGE_COMPONENTS
@@ -71,7 +71,7 @@ Function .onInit
   ReadRegStr $1 SHCTX "${KEY}" "InstallLocation"
   ${If} $OldVersion != ""
     ${If} ${FileExists} "$1\SnipLite.exe"
-      ${VersionCompare} "$OldVersion" "1.4.1" $2
+      ${VersionCompare} "$OldVersion" "1.5.0" $2
       ${If} $2 == 1
         MessageBox MB_ICONSTOP "当前版本 $OldVersion 更新，请使用对应版本的安装程序。" /SD IDOK
         Abort
@@ -80,7 +80,7 @@ Function .onInit
       StrCpy $INSTDIR "$1"
 !endif
       IfSilent +3
-      MessageBox MB_OKCANCEL "检测到轻截 $OldVersion，将在原目录更新到 1.4.1。设置、截图和录屏会保留。" IDOK +2
+      MessageBox MB_OKCANCEL "检测到轻截 $OldVersion，将在原目录更新到 1.5.0。设置、截图和录屏会保留。" IDOK +2
       Abort
     ${EndIf}
   ${EndIf}
@@ -153,7 +153,7 @@ Section "${MAIN_TITLE}" Main
   ExecWait '"$INSTDIR\SnipLite.exe" --register-notifications' $0
   DetailPrint "Windows 通知注册状态 $0"
   WriteRegStr SHCTX "${KEY}" "DisplayName" "${PRODUCT}"
-  WriteRegStr SHCTX "${KEY}" "DisplayVersion" "1.4.1"
+  WriteRegStr SHCTX "${KEY}" "DisplayVersion" "1.5.0"
   WriteRegStr SHCTX "${KEY}" "DisplayIcon" "$INSTDIR\SnipLite.exe"
   WriteRegStr SHCTX "${KEY}" "InstallLocation" "$INSTDIR"
   WriteRegStr SHCTX "${KEY}" "UninstallString" '"$INSTDIR\Uninstall.exe"'

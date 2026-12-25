@@ -6,8 +6,8 @@ using System.Drawing.Imaging;
 namespace SnipLite {
     sealed partial class Selection {
         // This bar is painted over the frozen desktop, never into the exported bitmap.
-        readonly string[] titles={"截图","录屏","区域","窗口","全屏",""};
-        readonly int[] offsets={7,89,185,265,345,438};
+        readonly string[] titles={"截图","录屏","区域","窗口","全屏","",""};
+        readonly int[] offsets={7,89,185,265,345,438,480};
         int hot=-1;
         Bitmap barBuffer;
         int paintedHot=-1;
@@ -19,20 +19,23 @@ namespace SnipLite {
             if(previous>=0)Invalidate(Slot(previous));
             if(next>=0)Invalidate(Slot(next));
         }
+        internal bool RequestSettings {get; private set;}
         internal bool RequestWindow {get; private set;}
-        Rectangle Bar {get{return new Rectangle((Width-S(483))/2,S(18),S(483),S(52));}}
+        Rectangle Bar {get{return new Rectangle((Width-S(525))/2,S(18),S(525),S(52));}}
         Rectangle Slot(int i){
             var b=Bar;
-            return new Rectangle(b.X+S(offsets[i]),b.Y+S(7),S(i==5?38:78),S(38));
+            return new Rectangle(b.X+S(offsets[i]),b.Y+S(7),S(i>=5?38:78),S(38));
         }
         int HitMode(Point point){
             if(!Bar.Contains(point))return -1;
-            for(int i=0;i<6;i++)if(Slot(i).Contains(point))return i;
+            for(int i=0;i<titles.Length;i++)if(Slot(i).Contains(point))return i;
             return -2;
         }
         void ChooseMode(int index){
             if(index<0)return;
-            if(index==5){Close();return;}
+            ClearSnap();
+            if(index==5){RequestSettings=true;Close();return;}
+            if(index==6){Close();return;}
             if(index==4){area=ClientRectangle;Selected();return;}
             if(index==3&&video){RequestWindow=true;Close();return;}
             if(index<2)video=index==1;
@@ -83,9 +86,13 @@ namespace SnipLite {
             if(active||hot==i||selected){
                 using(var brush=new SolidBrush(Color.FromArgb(active||hot==i?255:24,bg,bg,bg)))g.FillRectangle(brush,r);
             }
+            if(i==5){
+                Center(g,"\uE713",r,icons,ink);
+                return;
+            }
             var state=g.Save();
             g.SmoothingMode=SmoothingMode.AntiAlias;
-            g.TranslateTransform(r.X+S(i==5?10:13),r.Y+S(10));
+            g.TranslateTransform(r.X+S(i>=5?10:13),r.Y+S(10));
             g.ScaleTransform(scale,scale);
             using(var p=new Pen(ink,1.45f){StartCap=LineCap.Round,EndCap=LineCap.Round,LineJoin=LineJoin.Round}){
                 if(i==0){
@@ -111,7 +118,7 @@ namespace SnipLite {
                 }
             }
             g.Restore(state);
-            if(i!=5){
+            if(i<5){
                 using(var label=new SolidBrush(ink))
                 using(var format=new StringFormat{Alignment=StringAlignment.Center,LineAlignment=StringAlignment.Center,FormatFlags=StringFormatFlags.NoWrap}){
                     g.DrawString(titles[i],ui,label,new RectangleF(r.X+S(33),r.Y,S(37),r.Height),format);

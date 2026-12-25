@@ -3,13 +3,13 @@
 !include "nsDialogs.nsh"
 !include "LogicLib.nsh"
 Name "轻截 SnipLite"
-OutFile "dist\SnipLite-Setup-1.4.1-x64.exe"
+OutFile "dist\SnipLite-Setup-1.5.0-x64.exe"
 RequestExecutionLevel user
-BrandingText "SnipLite  1.4.1   /   Windows x64"
-VIProductVersion "1.4.1.0"
+BrandingText "SnipLite  1.5.0   /   Windows x64"
+VIProductVersion "1.5.0.0"
 VIAddVersionKey "ProductName" "SnipLite"
 VIAddVersionKey "FileDescription" "轻截 SnipLite 安装模式"
-VIAddVersionKey "FileVersion" "1.4.1"
+VIAddVersionKey "FileVersion" "1.5.0"
 VIAddVersionKey "LegalCopyright" "SnipLite"
 Var Standard
 Var Integrated
@@ -51,11 +51,11 @@ Section
   IfSilent 0 +2
   StrCpy $1 "/S"
   ${If} $Mode == ${BST_CHECKED}
-    File "dist\SnipLite-Service-1.4.1-x64.exe"
-    ExecShellWait "runas" "$PLUGINSDIR\SnipLite-Service-1.4.1-x64.exe" "$1" SW_SHOWNORMAL $0
+    File "dist\SnipLite-Service-1.5.0-x64.exe"
+    ExecShellWait "runas" "$PLUGINSDIR\SnipLite-Service-1.5.0-x64.exe" "$1" SW_SHOWNORMAL $0
   ${Else}
-    File "dist\SnipLite-Standard-1.4.1-x64.exe"
-    ExecWait '"$PLUGINSDIR\SnipLite-Standard-1.4.1-x64.exe" $1' $0
+    File "dist\SnipLite-Standard-1.5.0-x64.exe"
+    ExecWait '"$PLUGINSDIR\SnipLite-Standard-1.5.0-x64.exe" $1' $0
   ${EndIf}
   SetErrorLevel $0
   SetAutoClose true

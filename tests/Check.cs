@@ -57,7 +57,7 @@ namespace SnipLite {
         int before=frame.PaintCount;
         var watch=System.Diagnostics.Stopwatch.StartNew();
         for(int i=0;i<120;i++){
-            int index=i%6;
+            int index=i%titles.Length;
             var r=Slot(index);
             OnMouseMove(new System.Windows.Forms.MouseEventArgs(System.Windows.Forms.MouseButtons.None,0,r.X+3,r.Y+3,0));
             Update();
@@ -119,6 +119,7 @@ namespace SnipLite {
                 Snapshot(home,Path.Combine(dir,"dark.png"));
                 File.WriteAllText(log,"UI OK, FROST ALLOWED "+allowed+", OPAQUE FALLBACK OK\n");
                 CheckNotificationLinks(dir);
+                CaptureChecks.Stitch(dir);
                 File.AppendAllText(log,"NOTIFICATION LINKS OK\n");
                 using(var bmp=new D.Bitmap(900,350)){
                     using(var g=D.Graphics.FromImage(bmp))
@@ -158,6 +159,7 @@ namespace SnipLite {
                         selection.VerifySelection(dir);
                     }
                     File.AppendAllText(log,"SELECTION OK\n");
+                    await CaptureChecks.Live(dir,sc);
                     foreach(int slot in new[]{3,4}){
                         using(var fake=new D.Bitmap(Path.Combine(dir,"marks.png"))){
                             var select=new Selection(sc,false,false,false,fake);

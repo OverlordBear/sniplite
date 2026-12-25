@@ -103,7 +103,8 @@ namespace SnipLite {
             Toggle("录制结束后另存为，取消时保留原视频",next.AskVideo,x=>next.AskVideo=x),
             Toggle("文件保存后发送 Windows 通知",next.NotifySaved,x=>next.NotifySaved=x),
             UI.Rule(),UI.T("截图与录屏",15,UI.Ink,true),
-            dimLine,Toggle("截图后直接复制，跳过标注工具栏",next.Quick,x=>next.Quick=x),
+            dimLine,Toggle("悬停吸附窗口和控件，按住 Shift 暂停",next.SmartSnap,x=>next.SmartSnap=x),
+            Toggle("截图后直接复制，跳过标注工具栏",next.Quick,x=>next.Quick=x),
             Toggle("优先使用硬件编码",next.Hardware,x=>next.Hardware=x),
             Toggle("在视频中显示鼠标指针",next.Cursor,x=>next.Cursor=x),
             UI.Rule(),UI.T("快捷键与外观",15,UI.Ink,true),
@@ -125,7 +126,7 @@ namespace SnipLite {
             if(pins>0){Warn("请先关闭贴图。");return;}
             w.Close();Bridge.Stop();home.Dispatcher.BeginInvoke(new Action(Quit));
         },0,92,"退出程序并释放所有快捷键");
-        var actions=UI.Ends(UI.Row(exit,UI.T(Integrated?"  1.4.1 · 服务版":"  1.4.1",12,UI.Muted)),UI.Row(UI.Btn("","取消",w.Close),save));
+        var actions=UI.Ends(UI.Row(exit,UI.T(Integrated?"  1.5.0 · 服务版":"  1.5.0",12,UI.Muted)),UI.Row(UI.Btn("","取消",w.Close),save));
         actions.Margin=new Thickness(14,9,16,14);
         var body=UI.Box(options,Glass.Panel,13,8,true);body.Margin=new Thickness(13,0,13,0);
         var scroll=new ScrollViewer{Content=body,MaxHeight=Math.Max(220,SystemParameters.WorkArea.Height-136),VerticalScrollBarVisibility=ScrollBarVisibility.Auto};

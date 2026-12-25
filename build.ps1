@@ -26,7 +26,7 @@ if($LASTEXITCODE){throw 'Shortcut host compilation failed'}
 if($LASTEXITCODE){throw 'Service compilation failed'}
 if(Test-Path "$bin\SnipLite.Keys.exe"){Remove-Item -LiteralPath "$bin\SnipLite.Keys.exe"}
 $code=@('src\App.cs','src\Interface\*.cs','src\Capture\*.cs','src\Recording\*.cs','src\Shared\*.cs','src\Shell\Alerts.cs','src\Shell\CaptureLink.cs')
-if($TestBuild){$code+=@('/define:DIAGNOSTICS','tests\Check.cs')}
+if($TestBuild){$code+=@('/define:DIAGNOSTICS','tests\Check.cs','tests\CaptureChecks.cs')}
 & "$fw\csc.exe" @common /out:dist\SnipLite\SnipLite.exe @args2 @code
 
 if($LASTEXITCODE -ne 0){throw 'compile failed'}

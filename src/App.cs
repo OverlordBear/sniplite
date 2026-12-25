@@ -13,7 +13,7 @@ using System.Reflection;
 using Microsoft.Win32;
 
 [assembly:AssemblyTitle("轻截 SnipLite")]
-[assembly:AssemblyVersion("1.4.1.0")]
+[assembly:AssemblyVersion("1.5.0.0")]
 namespace SnipLite {
  static partial class App {
     internal static Pref cfg;
@@ -166,7 +166,9 @@ namespace SnipLite {
             if(!forceRegion&&movie&&cfg.Mode==2){PickWindow();return;}
             var select=new Selection(screen,movie,!forceRegion&&cfg.Mode!=0,!forceRegion&&cfg.Mode==2);
             select.Finished=(area,hw)=>{
-                if(select.RequestWindow){video=true;PickWindow();}
+                if(select.RequestSettings){busy=false;Open();Settings();}
+                else if(select.RequestScroll){StartScroll(area);}
+                else if(select.RequestWindow){video=true;PickWindow();}
                 else if(area.Width>0){video=true;Prepare(screen,area,hw);}
                 else Done();
             };
