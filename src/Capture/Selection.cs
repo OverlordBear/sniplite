@@ -52,7 +52,7 @@ namespace SnipLite {
         Rectangle area,tools;
         Point anchor;
         bool dragging,editing,working;
-        float scale;
+        float scale,markScale;
         int tool,hover=-1,palette;
         Color[] colors={Color.FromArgb(242,61,76),Color.FromArgb(6,128,248),Color.FromArgb(255,194,23),Color.White,Color.Black};
         List<Mark> history=new List<Mark>();
@@ -75,7 +75,13 @@ namespace SnipLite {
             frozen=new Bitmap(sc.Bounds.Width,sc.Bounds.Height,PixelFormat.Format32bppRgb);
             using(var g=Graphics.FromImage(frozen)){
                 if(test==null)g.CopyFromScreen(sc.Bounds.Location,Point.Empty,sc.Bounds.Size);
-                else {g.Clear(Color.AliceBlue);g.DrawImageUnscaled(test,100,100);}
+                else {
+                    using(var background=new LinearGradientBrush(new Rectangle(Point.Empty,frozen.Size),Color.FromArgb(42,69,117),Color.FromArgb(162,200,201),15f))
+                        g.FillRectangle(background,0,0,frozen.Width,frozen.Height);
+                    using(var glint=new SolidBrush(Color.FromArgb(232,197,164)))
+                        g.FillEllipse(glint,frozen.Width/2,-frozen.Height/4,frozen.Width/4,frozen.Height/2);
+                    g.DrawImageUnscaled(test,100,100);
+                }
             }
             frame=new Frame(frozen);
             Cursor=Cursors.Cross;
@@ -156,7 +162,10 @@ namespace SnipLite {
         }
         protected override void OnLoad(EventArgs e){
             base.OnLoad(e);Bounds=screen.Bounds;
-            using(var g=CreateGraphics())scale=Math.Min(g.DpiX/96f,ClientSize.Width/754f);
+            using(var g=CreateGraphics()){
+                markScale=Math.Min(g.DpiX/96f,ClientSize.Width/754f);
+                scale=Math.Min(Math.Max(1f,g.DpiX/96f*.9f),ClientSize.Width/754f);
+            }
             ui=new Font("Microsoft YaHei UI",13*scale,FontStyle.Regular,GraphicsUnit.Pixel);
             icons=new Font("Segoe MDL2 Assets",16*scale,GraphicsUnit.Pixel);
         }
@@ -215,7 +224,7 @@ namespace SnipLite {
                 if(live!=null){
                     var st=g.Save();g.SetClip(area);g.TranslateTransform(area.X,area.Y);
                     if(live.Tool==2){using(var pen=new Pen(Color.White,2){DashStyle=DashStyle.Dash})g.DrawRectangle(pen,Mark.Rect(live.A,live.B));}
-                    else live.Paint(g,edited,scale);
+                    else live.Paint(g,edited,markScale);
                     g.Restore(st);
                 }
                 using(var pen=new Pen(Color.FromArgb(244,244,244),Math.Max(2,S(2))))g.DrawRectangle(pen,area.X,area.Y,area.Width-1,area.Height-1);
@@ -226,11 +235,12 @@ namespace SnipLite {
             if(editing){
                 bool dark=UI.dark;
                 var text=dark?Color.White:Color.FromArgb(34,34,36);
-                Fill(g,new Rectangle(tools.X-1,tools.Y+1,tools.Width+2,tools.Height+S(3)),Color.FromArgb(58,0,8,23),S(35));
-                using(var path=Round(tools,S(34)))
-                using(var glass=new LinearGradientBrush(tools,dark?Color.FromArgb(248,40,40,42):Color.FromArgb(250,253,253,253),dark?Color.FromArgb(248,32,32,34):Color.FromArgb(250,244,244,245),12f))
-                using(var rim=new Pen(Color.FromArgb(dark?95:225,255,255,255),S(1))){
-                    g.FillPath(glass,path);g.DrawPath(rim,path);
+                Fill(g,new Rectangle(tools.X-1,tools.Y+1,tools.Width+2,tools.Height+S(2)),Color.FromArgb(48,0,8,23),S(18));
+                using(var path=Round(tools,S(18)))
+                using(var rim=new Pen(Color.FromArgb(dark?90:210,255,255,255),S(1))){
+                    var state=g.Save();g.SetClip(path,CombineMode.Intersect);
+                    g.DrawImageUnscaled(toolsSurface,tools.Location);g.Restore(state);
+                    g.DrawPath(rim,path);
                 }
                 using(var split=new Pen(dark?Color.FromArgb(80,188,215,255):Color.FromArgb(55,73,101,138),1)){
                     foreach(int index in new[]{1,7,12,11}){
@@ -240,8 +250,8 @@ namespace SnipLite {
                 for(int i=0;i<labels.Length;i++){
                     var tile=Tile(i);
                     bool selected=(tool==i&&i!=0)||i==10;
-                    if(i==12)Fill(g,tile,hover==i?Color.FromArgb(214,55,73):dark?Color.FromArgb(86,47,65):Color.FromArgb(245,240,241),S(26));
-                    else if(selected||hover==i)Fill(g,tile,selected?(dark?Color.FromArgb(79,79,82):Color.FromArgb(38,38,41)):dark?Color.FromArgb(55,71,91):Color.White,S(26));
+                    if(i==12)Fill(g,tile,hover==i?Color.FromArgb(214,55,73):dark?Color.FromArgb(86,47,65):Color.FromArgb(245,240,241),S(12));
+                    else if(selected||hover==i)Fill(g,tile,selected?(dark?Color.FromArgb(79,79,82):Color.FromArgb(38,38,41)):dark?Color.FromArgb(55,71,91):Color.White,S(12));
                     var fg=selected?Color.White:i==12?(hover==i?Color.White:dark?Color.FromArgb(255,166,180):Color.FromArgb(183,27,56)):text;
                     if(i==5){using(var b=new SolidBrush(colors[palette]))g.FillEllipse(b,tile.X+tile.Width/2-S(7),tile.Y+S(6),S(14),S(14));g.DrawEllipse(Pens.Gray,tile.X+tile.Width/2-S(7),tile.Y+S(6),S(14),S(14));}
                     else Center(g,glyphs[i],new Rectangle(tile.X,tile.Y+S(2),tile.Width,S(23)),icons,fg);
@@ -266,7 +276,7 @@ namespace SnipLite {
                 if(tool==0){Copy();return;}
                 anchor=Local(e.Location);
                 if(tool==3){
-                    input=new TextBox{Font=new Font("Microsoft YaHei UI",S(18),FontStyle.Bold,GraphicsUnit.Pixel),ForeColor=colors[palette],BackColor=palette==3?Color.Black:Color.White,BorderStyle=BorderStyle.FixedSingle,Width=Math.Min(S(280),Math.Max(50,area.Right-e.X)),Location=e.Location};
+                    input=new TextBox{Font=new Font("Microsoft YaHei UI",18*markScale,FontStyle.Bold,GraphicsUnit.Pixel),ForeColor=colors[palette],BackColor=palette==3?Color.Black:Color.White,BorderStyle=BorderStyle.FixedSingle,Width=Math.Min(S(280),Math.Max(50,area.Right-e.X)),Location=e.Location};
                     Controls.Add(input);input.Focus();return;
                 }
                 live=new Mark{A=anchor,B=anchor,Tool=tool,Ink=colors[palette]};
@@ -332,15 +342,17 @@ namespace SnipLite {
             if(top+height+S(4)>Height)top=area.Top-height-S(9);
             if(top<0)top=Height-height-S(8);
             tools=new Rectangle(Math.Max(0,Math.Min(Width-width-S(4),area.Right-width)),top,width,height);
+            toolsSurface=MakeSurface(tools);
             Invalidate();
         }
-        void Add(Mark m){history.Add(m);using(var g=Graphics.FromImage(edited))m.Paint(g,edited,scale);Invalidate();}
+        void Add(Mark m){history.Add(m);using(var g=Graphics.FromImage(edited))m.Paint(g,edited,markScale);Invalidate();}
         void CommitText(){
             if(input==null)return;
             if(!string.IsNullOrWhiteSpace(input.Text))Add(new Mark{Tool=3,Text=input.Text,Ink=input.ForeColor,A=anchor});
             input.Dispose();input=null;Focus();
         }
         void Reset(){
+            if(toolsSurface!=null){toolsSurface.Dispose();toolsSurface=null;}
             if(input!=null){input.Dispose();input=null;}
             if(edited!=null){edited.Dispose();edited=null;}
             DoubleBuffered=false;history.Clear();tool=0;hot=hover=-1;note="";editing=dragging=false;area=Rectangle.Empty;Invalidate();
@@ -356,7 +368,7 @@ namespace SnipLite {
                     case 6:
                         if(history.Count>0){
                             history.RemoveAt(history.Count-1);edited.Dispose();edited=frozen.Clone(area,PixelFormat.Format32bppRgb);
-                            using(var g=Graphics.FromImage(edited))foreach(var mark in history)mark.Paint(g,edited,scale);
+                            using(var g=Graphics.FromImage(edited))foreach(var mark in history)mark.Paint(g,edited,markScale);
                         }break;
                     case 7:
                         working=true;note="正在本机识别文字…";Refresh();
@@ -404,6 +416,8 @@ namespace SnipLite {
         protected override void OnFormClosed(FormClosedEventArgs e){
             ReleaseCommands();base.OnFormClosed(e);
             if(barBuffer!=null)barBuffer.Dispose();
+            if(barSurface!=null)barSurface.Dispose();
+            if(toolsSurface!=null)toolsSurface.Dispose();
             if(edited!=null)edited.Dispose();frame.Dispose();frozen.Dispose();frozen=null;
             if(ui!=null){ui.Dispose();icons.Dispose();}
             var done=Finished;var a=result;

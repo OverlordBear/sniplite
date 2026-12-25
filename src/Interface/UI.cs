@@ -53,7 +53,7 @@ namespace SnipLite {
         btn.MouseLeave+=(s,e)=>box.Background=bg;
         btn.Click+=(s,e)=>click();return btn;
     }
-    internal static Border Rule(){return new Border{Height=1,Background=Line,Margin=new Thickness(0,12,0,12)};}
+    internal static Border Rule(){return new Border{Height=1,Background=Line,Margin=new Thickness(0,9,0,9)};}
     internal static Window Win(string title,double width,bool floatBar=false){
         var w=new Window{Title=title,WindowStyle=WindowStyle.None,AllowsTransparency=true,ResizeMode=ResizeMode.NoResize,Background=Brushes.Transparent,Width=width,SizeToContent=width==0?SizeToContent.WidthAndHeight:SizeToContent.Height,WindowStartupLocation=WindowStartupLocation.CenterScreen,Topmost=floatBar,ShowInTaskbar=!floatBar,FontFamily=new FontFamily("Microsoft YaHei UI"),UseLayoutRounding=true};
         if(width==0)w.Width=double.NaN;
@@ -63,7 +63,8 @@ namespace SnipLite {
         p.MouseLeftButtonDown+=(s,e)=>{if(e.ButtonState==MouseButtonState.Pressed)w.DragMove();};
     }
     internal static void Set(Window w,UIElement content,bool bar=false){
-        var b=Box(content,bar?Card:Bg,bar?6:0,12,true);
+        if(bar&&content is FrameworkElement)((FrameworkElement)content).LayoutTransform=new ScaleTransform(.92,.92);
+        var b=Box(content,bar?Card:Bg,bar?5:0,9,true);
         b.Margin=new Thickness(10);b.Effect=new System.Windows.Media.Effects.DropShadowEffect{BlurRadius=14,ShadowDepth=3,Opacity=.22};
         if(!w.AllowsTransparency){b.Margin=new Thickness(0);b.Effect=null;b.CornerRadius=new CornerRadius(0);}
         w.Content=b;

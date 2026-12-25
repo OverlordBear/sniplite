@@ -10,6 +10,7 @@
 
 namespace {
 constexpr wchar_t name[]=L"SnipLite";
+constexpr wchar_t display[]=L"SnipLite 轻截";
 std::wstring directory, image;
 SERVICE_STATUS_HANDLE statusHandle;
 HANDLE stopping,changed;
@@ -132,7 +133,7 @@ DWORD manage(bool install,bool remove){
         DWORD error=GetLastError();
         if(error!=ERROR_SERVICE_DOES_NOT_EXIST)return error;
         if(!install)return 0;
-        service.h=CreateServiceW(manager.h,name,L"轻截 SnipLite",SERVICE_QUERY_STATUS|SERVICE_CHANGE_CONFIG|SERVICE_START,
+        service.h=CreateServiceW(manager.h,name,display,SERVICE_QUERY_STATUS|SERVICE_CHANGE_CONFIG|SERVICE_START,
             SERVICE_WIN32_OWN_PROCESS,SERVICE_AUTO_START,SERVICE_ERROR_NORMAL,quoted.c_str(),
             nullptr,nullptr,nullptr,nullptr,nullptr);
         if(!service.h)return GetLastError();
@@ -142,6 +143,10 @@ DWORD manage(bool install,bool remove){
         auto config=reinterpret_cast<QUERY_SERVICE_CONFIGW*>(buf.data());
         if(!QueryServiceConfigW(service.h,config,(DWORD)buf.size(),&needed))return GetLastError();
         if(_wcsicmp(config->lpBinaryPathName,quoted.c_str()))return ERROR_DUP_NAME;
+        // Upgrade the original display name while preserving any local customization.
+        if(install && !wcscmp(config->lpDisplayName,L"轻截 SnipLite") &&
+           !ChangeServiceConfigW(service.h,SERVICE_NO_CHANGE,SERVICE_NO_CHANGE,SERVICE_NO_CHANGE,
+                                 nullptr,nullptr,nullptr,nullptr,nullptr,nullptr,display))return GetLastError();
     }
     if(install){
         wchar_t description[]=L"在已启用轻截的用户登录后管理快捷键代理。截图与录屏由桌面应用按需执行。";

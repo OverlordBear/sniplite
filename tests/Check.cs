@@ -61,13 +61,20 @@ namespace SnipLite {
             var log=Path.Combine(dir,"check.txt");
             try {
                 cfg=new Pref();UI.Theme(1);snipKey="Win + Shift + S";recKey="Win + Shift + R";
-                home=UI.Win("SnipLite",504);home.WindowStartupLocation=WindowStartupLocation.Manual;home.Left=-8000;home.Top=-8000;home.ShowInTaskbar=false;home.ShowActivated=false;
+                home=UI.Win("SnipLite",Glass.HomeWidth);home.WindowStartupLocation=WindowStartupLocation.Manual;home.Left=-8000;home.Top=-8000;home.ShowInTaskbar=false;home.ShowActivated=false;
                 DrawHome();home.Show();await Task.Delay(150);
                 Snapshot(home,Path.Combine(dir,"home.png"));
+                if(home.ActualWidth>421||home.ActualHeight>270)throw new Exception("Home layout too large");
+                bool allowed=Frost.Allowed;
+                cfg.Frosted=false;DrawHome();await Task.Delay(50);
+                var background=((System.Windows.Controls.Border)home.Content).Background as LinearGradientBrush;
+                if(Frost.Allowed||background==null||background.GradientStops[0].Color.A!=255)
+                    throw new Exception("Opaque mode failed");
+                cfg.Frosted=true;DrawHome();
                 cfg.Folder=dir;cfg.PhotoFolder=Path.Combine(dir,"image-test");Settings();
                 UI.Theme(2);video=true;DrawHome();await Task.Delay(120);
                 Snapshot(home,Path.Combine(dir,"dark.png"));
-                File.WriteAllText(log,"UI OK\n");
+                File.WriteAllText(log,"UI OK, FROST ALLOWED "+allowed+", OPAQUE FALLBACK OK\n");
                 CheckNotificationLinks(dir);
                 File.AppendAllText(log,"NOTIFICATION LINKS OK\n");
                 using(var bmp=new D.Bitmap(900,350)){

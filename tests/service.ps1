@@ -4,6 +4,7 @@ $svc=Get-CimInstance Win32_Service -Filter "Name='SnipLite'"
 if(!$svc -or $svc.State -ne 'Running' -or $svc.StartMode -ne 'Auto'){
     throw 'SnipLite is not running as an automatic service.'
 }
+if($svc.DisplayName -ne 'SnipLite 轻截'){throw 'Service display name was not updated'}
 $dir=Join-Path $env:ProgramFiles 'SnipLite'
 if($svc.PathName -ne ('"'+$dir+'\SnipLite.Service.exe"')){throw 'Unexpected service path'}
 $sid=(Get-Process -Id $PID).SessionId

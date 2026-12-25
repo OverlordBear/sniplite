@@ -13,7 +13,7 @@ using System.Reflection;
 using Microsoft.Win32;
 
 [assembly:AssemblyTitle("轻截 SnipLite")]
-[assembly:AssemblyVersion("1.3.1.0")]
+[assembly:AssemblyVersion("1.4.0.0")]
 namespace SnipLite {
  static partial class App {
     internal static Pref cfg;
@@ -70,7 +70,7 @@ namespace SnipLite {
         bool start;mutex=new System.Threading.Mutex(true,@"Local\SnipLite.6F04454B",out start);
         if(!start){PostMessage(new IntPtr(65535),wake,new IntPtr(op),IntPtr.Zero);return;}
         cfg=Pref.Load();UI.Theme(cfg.Theme);
-        home=UI.Win("轻截 SnipLite",504);
+        home=UI.Win("轻截 SnipLite",Glass.HomeWidth);
         home.Closing+=(s,e)=>{if(!quitting){e.Cancel=true;home.Dispatcher.BeginInvoke(new Action(HideHome));}};
         home.PreviewKeyDown+=(s,e)=>{if(e.Key==Key.Escape)HideHome();};
         hwnd=new WindowInteropHelper(home).EnsureHandle();

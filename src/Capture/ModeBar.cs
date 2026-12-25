@@ -48,16 +48,18 @@ namespace SnipLite {
             bool rebuild=barBuffer==null||barBuffer.Size!=b.Size||paintedDark!=UI.dark;
             if(rebuild){
                 if(barBuffer!=null)barBuffer.Dispose();
+                if(barSurface!=null)barSurface.Dispose();
+                barSurface=MakeSurface(b);
                 barBuffer=new Bitmap(b.Width,b.Height,PixelFormat.Format32bppRgb);
             }
             if(rebuild||paintedHot!=hot||paintedVideo!=video||paintedPick!=pick){
                 using(var g=Graphics.FromImage(barBuffer)){
                     g.TextRenderingHint=System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
                     if(rebuild){
-                        g.Clear(UI.dark?Color.FromArgb(40,40,40):Color.FromArgb(250,250,250));
-                        using(var rim=new Pen(UI.dark?Color.FromArgb(108,108,108):Color.FromArgb(160,160,160)))
+                        g.DrawImageUnscaled(barSurface,0,0);
+                        using(var rim=new Pen(UI.dark?Color.FromArgb(110,255,255,255):Color.FromArgb(200,255,255,255)))
                             g.DrawRectangle(rim,0,0,b.Width-1,b.Height-1);
-                        using(var split=new Pen(UI.dark?Color.FromArgb(92,92,92):Color.FromArgb(209,209,209)))
+                        using(var split=new Pen(UI.dark?Color.FromArgb(47,255,255,255):Color.FromArgb(42,0,0,0)))
                             foreach(int x in new[]{178,430})g.DrawLine(split,S(x),S(12),S(x),b.Height-S(12));
                     }
                     for(int i=0;i<titles.Length;i++){
@@ -74,9 +76,13 @@ namespace SnipLite {
         void DrawSlot(Graphics g,int i){
             var r=Slot(i);r.Offset(-Bar.X,-Bar.Y);
             bool dark=UI.dark,active=i==(video?1:0);
-            int bg=active?(dark?242:34):hot==i?(dark?82:220):i==(pick?3:2)?(dark?62:235):(dark?40:250);
+            g.DrawImage(barSurface,r,r,GraphicsUnit.Pixel);
+            bool selected=i==(pick?3:2);
+            int bg=active?(dark?242:34):hot==i?(dark?90:206):(dark?255:0);
             var ink=active?(dark?Color.Black:Color.White):(dark?Color.White:Color.FromArgb(30,30,30));
-            using(var brush=new SolidBrush(Color.FromArgb(bg,bg,bg)))g.FillRectangle(brush,r);
+            if(active||hot==i||selected){
+                using(var brush=new SolidBrush(Color.FromArgb(active||hot==i?255:24,bg,bg,bg)))g.FillRectangle(brush,r);
+            }
             var state=g.Save();
             g.SmoothingMode=SmoothingMode.AntiAlias;
             g.TranslateTransform(r.X+S(i==5?10:13),r.Y+S(10));
